@@ -65,8 +65,10 @@ fn unlock() -> bool {
     let mut typed = fs::remove_file("/run/tyronne/opened").is_ok(); let mut by_key = None;
     let Some(dev) = vault::partition("TYDATA") else { head(); put("   The encrypted storage is missing from the drive.\n   Start your Tyronne OS stick to repair or reinstall.\n"); loop { std::thread::sleep(Duration::from_secs(60)); } };
     head(); let mut wrong = 0u64;
+    if let Some(d) = vault::partition("TYSTART") { if vault::mount_esp(&d, false).is_ok() { let k = fs::read_to_string(format!("{}/tyronne/auto.key", vault::ESP)).unwrap_or_default(); let _ = vault::umount(vault::ESP);
+        if !k.is_empty() && vault::open(&dev, k.trim()).is_ok() { typed = true; let _ = fs::write("/run/tyronne/auto", ""); } } }
     while !std::path::Path::new(MAP).exists() {
-        let p = ask("   Password (or recovery key): "); put("   Opening...\n");
+        let p = ask_seen("   Password (or recovery key): "); put("   Opening...\n");
         if vault::open(&dev, &p).is_ok() { typed = true; if vault::tidy_key(&p).len() == 40 { by_key = Some(vault::tidy_key(&p)); } break; }
         wrong += 1; put("   That did not open it.\n\n"); std::thread::sleep(Duration::from_secs((wrong * 2).min(30)));
     }
@@ -126,8 +128,9 @@ fn main() {
         head();
         put("   Offline. This computer has no network.\n\n");
         let mut wrong = 0u64;
+        if !typed && std::path::Path::new("/run/tyronne/auto").exists() { ask_seen("   Press Enter to log in."); typed = true; }
         while !typed {
-            let p = ask("   Password: ");
+            let p = ask_seen("   Password: ");
             if hash(&p, &stored).is_some_and(|h| same(&h, &stored)) { break; }
             wrong += 1;
             put("   That is not the password.\n\n");

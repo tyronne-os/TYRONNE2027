@@ -15,7 +15,8 @@ tar -xf "$BASE" -C stage/core --no-same-owner --no-same-permissions --anchored -
 chmod -R u+rwX stage/core
 rm -f stage/core/etc/{passwd,shadow,group,gshadow,os-release,hostname,hosts}
 cp -a files/. stage/core/
-cp ty/target/release/{tylogin,tysession,tysh,tycheck,tysetup,tyinstall,tylogo,typass} home/target/release/tyhome stage/core/usr/bin/
+cp ty/target/release/{tylogin,tysession,tysh,tycheck,tysetup,tyinstall,tylogo,typass,sudo} home/target/release/tyhome "$T"/endymion/target/release/endymion "$T"/build2/llama.cpp/out/bin/llama-server stage/core/usr/bin/
+for d in "$T"/build2/projects/*/; do n=$(basename "$d"); mkdir -p "stage/core/opt/projects/$n"; tar -C "$d" --exclude=.git -cf - . | tar -C "stage/core/opt/projects/$n" -xf -; done
 cp -a "$T"/display/out/usr/bin/labwc stage/core/usr/bin/
 install -D "$T/build2/bin/kizzy-dashboard" stage/core/opt/kizzy/kizzy-dashboard
 mkdir -p stage/core/usr/lib/modules; cp -a kmods/lib/modules/$KV stage/core/usr/lib/modules/

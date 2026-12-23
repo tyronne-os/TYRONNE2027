@@ -38,13 +38,9 @@ fn split(line: &str) -> Result<Vec<Tok>, String> {
 
 const MENU: &str = "  /change-password   choose a new password\n  /checks            see the security checks\n  /restart           restart the computer\n  /off               turn the computer off\n  /logout            go back to the password screen\n  /clear             clear this window\n  /help              show this menu";
 /// Reads a line without showing it.
-fn secret(prompt: &str) -> String {
-    let mut t: libc::termios = unsafe { std::mem::zeroed() }; let ok = unsafe { libc::tcgetattr(0, &mut t) } == 0; let old = t;
-    if ok { t.c_lflag &= !libc::ECHO; unsafe { libc::tcsetattr(0, libc::TCSAFLUSH, &t); } } print!("{prompt}"); let _ = io::stdout().flush();
-    let mut s = String::new(); let _ = io::stdin().read_line(&mut s); if ok { unsafe { libc::tcsetattr(0, libc::TCSAFLUSH, &old); } } println!(); s.trim_end_matches(['\n', '\r']).to_string()
-}
 fn change_password() -> bool {
-    println!("Nothing shows while you type. Press Enter on an empty line to stop.");
+    println!("Press Enter on an empty line to stop.");
+    let secret = |p: &str| { print!("{p}"); let _ = io::stdout().flush(); let mut s = String::new(); let _ = io::stdin().read_line(&mut s); s.trim_end_matches(['\r', '\n']).to_string() };
     let old = secret("  Current password: "); if old.is_empty() { println!("Nothing was changed."); return false; }
     let new = secret("  New password: "); if new.is_empty() { println!("Nothing was changed."); return false; }
     if let Err(e) = pass::acceptable(&old, &new) { println!("{e} Nothing was changed."); return false; }

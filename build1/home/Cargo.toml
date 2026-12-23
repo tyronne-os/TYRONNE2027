@@ -6,6 +6,10 @@ description = "Tyronne OS home screen"
 
 [dependencies]
 eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow", "wayland"] }
+libc = "0.2"
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+miniz_oxide = "=0.8.9"
 
 [profile.release]
 strip = true

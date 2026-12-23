@@ -2303,6 +2303,10 @@ name = "tyhome"
 version = "0.1.0"
 dependencies = [
  "eframe",
+ "libc",
+ "miniz_oxide 0.8.9",
+ "wayland-client",
+ "wayland-protocols",
 ]
 
 [[package]]

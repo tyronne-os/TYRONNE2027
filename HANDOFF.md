@@ -177,3 +177,10 @@ Models are separate and are not counted.
 - Added: Change password on the home page, /change-password and a short menu in the terminal, desktop closes within 3 s.
 - Circle back: Log out froze on the Welcome screen in the previous version. A fix (reopen /dev/tty1) is in this image but NOT yet verified in the virtual machine. Restart was verified to work with the terminal open.
 - Circle back: push to GitHub (TYRONNE2027, private) once gh is signed in.
+
+## Version TYRONNE2027-v2, 23 Dec 2026
+- New home screen (night backdrops, app tiles, animated logo, screen saver), update from the stick keeping files, no password at start, sudo, ENDYMION 0.1.0 (endymion/OVERVIEW.md).
+- Login and sudo share one password, set by the stick; typing shows until the owner's keyboard is fixed.
+- The update opens an installed computer with its own start key, so it asks for nothing. Verified in the virtual machine with a password the stick did not know.
+- Backdrop photos (build1/home/assets) and project copies are not on GitHub, so a fresh clone needs them added back before home/ builds.
+- Model stick KIZZY-MODEL holds the 9B model; not yet tried on the Dell.

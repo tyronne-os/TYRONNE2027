@@ -21,13 +21,13 @@ if c=='start':
     # The HP has 7 GB: a VM and packing together once used it all up and closed the desktop app
     if subprocess.run(['pgrep','-x','mksquashfs'],stdout=subprocess.DEVNULL).returncode==0: sys.exit('packing is running, wait for it')
     free=int(next(l.split()[1] for l in open('/proc/meminfo') if l.startswith('MemAvailable')))//1024
-    if free<2900: sys.exit(f'only {free} MB free, not starting')
+    if free<int(os.environ.get('MEM','2560'))+340: sys.exit(f'only {free} MB free, not starting')
     E=os.environ.get
     if not E('KEEP'): shutil.copy('/usr/share/OVMF/OVMF_VARS_4M.fd',R+'/vars.fd')
     for f in ('mon','serial.log'):
         if os.path.exists(f'{R}/{f}'): os.unlink(f'{R}/{f}')
     img=sys.argv[2] if len(sys.argv)>2 else 'out/tyronne-os.img'
-    a=['qemu-system-x86_64','-name','tyronne-test','-machine','q35,accel=kvm','-cpu','host','-smp','4','-m','2560',
+    a=['qemu-system-x86_64','-name','tyronne-test','-machine','q35,accel=kvm','-cpu','host','-smp','4','-m',E('MEM','2560'),
        '-drive','if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd','-drive',f'if=pflash,format=raw,file={R}/vars.fd',
        '-drive',f'if=none,id=stick,format=raw,snapshot=on,file={img}','-device','qemu-xhci','-device','usb-storage,drive=stick,removable=on'+(',bootindex=0' if os.environ.get('F12') else ''),
        '-device','usb-kbd','-device','usb-tablet','-vga','std','-device','e1000e,netdev=n0','-netdev','user,id=n0,restrict=on','-device','usb-net,netdev=n1','-netdev','user,id=n1,restrict=on',

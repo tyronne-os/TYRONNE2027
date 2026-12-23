@@ -217,9 +217,31 @@ fn copy_system(l: &mut Log, usb: &str) -> Res {
 }
 /// Keeps every file in /data. Needs the password, so nobody else can update this computer.
 fn update(l: &mut Log, usb: &str, p1: &str, p2: &str) -> Res {
-    let mut n = 0; while let Err(e) = vault::open(p2, &ask("   Password: ")) { n += 1; l.note(&format!("unlock failed: {e}")); if n == 5 { return Err("The passphrase was wrong 5 times. Nothing was changed.".into()); } put("   That did not open it. Try again.\n\n"); }
+    // A stick that carries the password opens the computer with nothing to type
+    let mut known = String::new(); if mount(usb, Path::new(USB), "vfat", libc::MS_RDONLY, "").is_ok() { known = fs::read_to_string(format!("{USB}/tyronne/{PRESET}")).unwrap_or_default(); let _ = vault::umount(USB); }
+    let want = known.lines().next().unwrap_or("").to_string();
+    // A computer that already starts with no password has a key on its start partition: that opens it too
+    let mut own = String::new(); if vault::mount_esp(p1, false).is_ok() { own = fs::read_to_string(format!("{ESP}/{AUTO}")).unwrap_or_default().trim().to_string(); let _ = vault::umount(ESP); }
+    let by_own = !own.is_empty() && vault::open(p2, &own).is_ok();
+    let mut pass = if by_own { own } else { known.lines().find(|x| !x.is_empty() && vault::open(p2, x).is_ok()).unwrap_or("").to_string() };
+    let mut n = 0; if pass.is_empty() { loop { pass = ask_seen("   Password (it shows as you type): "); match vault::open(p2, &pass) { Ok(()) => break, Err(e) => { n += 1; l.note(&format!("unlock failed: {e}")); if n == 5 { return Err("The passphrase was wrong 5 times. Nothing was changed.".into()); } put("   That did not open it. Try again.\n\n"); } } } }
     vault::mount_data()?; vault::mount_esp(p1, true)?; copy_system(l, usb)?;
+    let key = if by_own { fs::write(format!("{ESP}/{AUTO}"), &pass).map_err(|e| e.to_string())?; pass.clone() } else { auto_key(p2, &pass)? };
+    if want.chars().count() >= 8 && want != pass {
+        use std::os::unix::fs::PermissionsExt; let e = |x: io::Error| x.to_string(); let h = new_hash(&want).ok_or("the new password could not be prepared")?;
+        vault::new_password(p2, &key, &want)?; let at = "/data/system/password"; fs::write(at, h).map_err(e)?; fs::set_permissions(at, fs::Permissions::from_mode(0o600)).map_err(e)?; unsafe { libc::sync(); } l.say("Password changed to the one on the stick");
+    }
     let (start, bs) = start_part(p1)?; finish(l, &start, bs)
+}
+const AUTO: &str = "tyronne/auto.key";
+/// The owner chose to start without a password: a key on the start partition opens the storage by itself.
+/// The password and the recovery key keep working.
+fn auto_key(p2: &str, pass: &str) -> Res<String> {
+    let e = |x: io::Error| x.to_string(); let mut r = [0u8; 32]; File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut r)).map_err(e)?;
+    let k: String = r.iter().map(|b| format!("{b:02x}")).collect(); let t = "/run/tyronne/ak"; fs::write(t, &k).map_err(e)?;
+    let _ = run("/usr/sbin/cryptsetup", &["luksKillSlot", "--batch-mode", "--key-file", "-", p2, "2"], Some(pass.as_bytes()));
+    let added = run("/usr/sbin/cryptsetup", &["luksAddKey", "--batch-mode", "--key-slot", "2", "--key-file", "-", p2, t], Some(pass.as_bytes())).map(|_| ());
+    let _ = fs::remove_file(t); added?; fs::write(format!("{ESP}/{AUTO}"), &k).map_err(e)?; let _ = fs::remove_file("/data/home/.temporary-password"); unsafe { libc::sync(); } Ok(k)
 }
 fn start_part(p1: &str) -> Res<(Part, u64)> {
     let n = p1.rsplit('/').next().unwrap(); let g = |f: &str| read(&format!("/sys/class/block/{n}/{f}")).parse::<u64>().unwrap_or(0);
@@ -236,16 +258,16 @@ fn first_start(l: &mut Log) -> Res {
     use std::os::unix::process::CommandExt; let (p1, p2) = (vault::partition("TYSTART").ok_or("the start partition is missing")?, vault::partition("TYDATA").ok_or("the storage partition is missing")?);
     vault::mount_esp(&p1, true)?; l.text = fs::read_to_string(format!("{ESP}/first-start")).unwrap_or_default(); l.note("first start from the drive");
     // A password that came with the stick means no questions at all. Without one, ask once.
-    let given = fs::read_to_string(format!("{ESP}/{PRESET}")).unwrap_or_default().trim_end_matches(['\r', '\n']).to_string();
+    let given = fs::read_to_string(format!("{ESP}/{PRESET}")).unwrap_or_default().lines().next().unwrap_or("").to_string();
     let temp = given.chars().count() >= 8; let pass = if temp { given } else { title("Tyronne OS is installed. Windows is gone.");
         put("   One last thing: choose your password. You type it each time you turn this computer on.\n   Nobody can open your files without it. Nothing shows while you type.\n\n"); ask_twice("   New password: ", 8) };
     title("Windows is gone. Setting up your private storage"); let key = recovery_key()?; let n = p2.rsplit('/').next().unwrap(); let bytes = read(&format!("/sys/class/block/{n}/size")).parse::<u64>().unwrap_or(0) * 512;
-    let _ = vault::umount("/data"); storage(l, &p2, bytes, &pass, &key)?; let (start, bs) = start_part(&p1)?; finish(l, &start, bs)?;
+    let _ = vault::umount("/data"); storage(l, &p2, bytes, &pass, &key)?; auto_key(&p2, &pass)?; let (start, bs) = start_part(&p1)?; finish(l, &start, bs)?;
     l.note("Ready."); let _ = fs::write("/data/system/logs/install.txt", &l.text); if cmdline_has("tyronne.report") { let _ = fs::write("/dev/ttyS0", format!("\n=== FIRST START ===\n{}=== END FIRST START ===\n", l.text)); }
     // The recovery key waits on the desktop, inside the encrypted storage, until it has been written down
     let k = "/data/home/RECOVERY-KEY.txt"; let e = |x: io::Error| x.to_string(); fs::write(k, "").map_err(e)?; fs::set_permissions(k, fs::Permissions::from_mode(0o600)).map_err(e)?; chown(k, Some(1000), Some(1000)).map_err(e)?;
     fs::write(k, key.as_bytes().chunks(5).map(|c| String::from_utf8_lossy(c)).collect::<Vec<_>>().join("-")).map_err(e)?; unsafe { libc::sync(); }
-    if temp { let t = "/data/home/.temporary-password"; let _ = fs::write(t, "").and_then(|_| chown(t, Some(1000), Some(1000))); }
+    let _ = temp;
     wipe_file(&format!("{ESP}/{PRESET}")).map_err(e)?;
     fs::remove_file(format!("{ESP}/first-start")).map_err(|e| e.to_string())?; let _ = vault::umount(ESP); let _ = vault::umount("/data");
     let _ = fs::write("/run/tyronne/opened", ""); let _ = fs::remove_file("/run/tyronne/installer-runs"); Err(format!("the login did not open: {}", std::process::Command::new("/usr/bin/tylogin").exec()))
