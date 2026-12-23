@@ -1,0 +1,2 @@
+# Dell hardware codes this stick may install on. Add a code here for another Dell model.
+087D

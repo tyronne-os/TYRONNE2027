@@ -1,0 +1,2 @@
+# Not used: Tyronne OS has no SELinux rules, so don't look for any
+SELINUX=disabled

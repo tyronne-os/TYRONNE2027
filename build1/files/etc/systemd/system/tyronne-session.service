@@ -1,0 +1,16 @@
+[Unit]
+Description=Tyronne OS desktop
+[Service]
+User=tyronne
+PAMName=tyronne-session
+WorkingDirectory=/home/tyronne
+TTYPath=/dev/tty1
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=journal
+Environment=XDG_SESSION_TYPE=wayland XDG_SEAT=seat0 XDG_VTNR=1 XDG_CURRENT_DESKTOP=tyronne LIBSEAT_BACKEND=logind SHELL=/usr/bin/tysh PATH=/opt/rust/bin:/usr/bin
+ExecStart=/usr/bin/tysession
+NoNewPrivileges=yes
+TimeoutStopSec=3
+UtmpIdentifier=tty1
+UtmpMode=user

@@ -1,0 +1,5 @@
+NAME="Tyronne OS"
+PRETTY_NAME="Tyronne OS 1 (preview)"
+ID=tyronne
+ID_LIKE=debian
+VERSION_ID=1

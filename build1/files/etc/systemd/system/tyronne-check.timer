@@ -1,0 +1,7 @@
+[Unit]
+Description=Repeat the Tyronne OS self-test every 10 minutes
+[Timer]
+OnUnitInactiveSec=10min
+AccuracySec=30s
+[Install]
+WantedBy=multi-user.target

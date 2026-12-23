@@ -1,0 +1,27 @@
+--- server.c.orig	2026-12-22 20:47:23.359378762 -0600
++++ src/src/server.c	2026-12-22 20:47:23.361800557 -0600
+@@ -286,6 +286,24 @@
+ static bool
+ server_global_filter(const struct wl_client *client, const struct wl_global *global, void *data)
+ {
++	/* Tyronne OS: never exposed to any client, sandboxed or not */
++	static const char * const blocked[] = {
++		"zwlr_screencopy_manager_v1",
++		"zwlr_export_dmabuf_manager_v1",
++		"ext_image_copy_capture_manager_v1",
++		"zwlr_data_control_manager_v1",
++		"zwp_virtual_keyboard_manager_v1",
++		"zwlr_virtual_pointer_manager_v1",
++		"zwp_input_method_manager_v2",
++		"wp_drm_lease_device_v1",
++	};
++	const char *requested = wl_global_get_interface(global)->name;
++	for (size_t i = 0; i < ARRAY_SIZE(blocked); i++) {
++		if (!strcmp(requested, blocked[i])) {
++			return false;
++		}
++	}
++
+ 	const struct wl_interface *iface = wl_global_get_interface(global);
+ 	struct server *server = (struct server *)data;
+ 	/* Silence unused var compiler warnings */

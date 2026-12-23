@@ -1,0 +1,53 @@
+# Never allowed on Tyronne OS, as update, package, program, driver or service. One word or name per line.
+cups
+cupsd
+cups-browsed
+ipp-usb
+ippusbxd
+avahi
+avahi-daemon
+mdns
+samba
+smbd
+nmbd
+printer
+print spooler
+openssh
+sshd
+telnetd
+rpcbind
+nfs-common
+bluez
+bluetoothd
+networkmanager
+wpa_supplicant
+iwd
+modemmanager
+fwupd
+packagekit
+snapd
+polkit
+pkexec
+sudo
+teamviewer
+anydesk
+x11vnc
+wayvnc
+xrdp
+supportassist
+dell command
+dell trusted device
+management engine
+manageability
+vpro
+wi-fi
+wifi
+wireless
+bluetooth
+ethernet
+dock
+e1000e
+iwlwifi
+btusb
+usblp
+thunderbolt-net

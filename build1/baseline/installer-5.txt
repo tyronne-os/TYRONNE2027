@@ -1,0 +1,18 @@
+Tyronne OS installer 5 (non-stop), 2026-12-23. Fingerprints are of the image without the first password.
+4d644593e99dd409472aa5c371650085f62f7dd178377511b6d7d31c640110cd  tyronne-os.img
+3966622180819b998887a66f5cd974f54d9a8556f19ab1a15ab1ce5be1bf9244  kernel
+c284ff112cf6b623101028e7c3ca62ee47efee91f2370c70de932d92a332ed66  start.img
+93046306e9a87ec3cfca4aac2c4dc6e375658ef7ac8c6783c0539aa09c2374a1  disk.efi
+305db83548c2cb7af446d4f54e49b807a74e8af2729084828d47905cd641f666  BOOTX64.EFI
+4d0a5f29554b6229ca5c46d076d1c7d73bf4ae68de8cc78924f6c83a5cb31663  modules/01-core.sb
+09a895451ab1a596657e47e643a87128fbae1f630a4e6fec119d2abcd6d7dffa  modules/02-nvidia.sb
+fa83fafb002e32434592778372cb525111a7c76d44815074502c4ca355e6b9b3  modules/03-rust.sb
+ 616562688 tyronne-os.img
+   8873472 kernel
+  10029688 start.img
+   1331200 disk.efi
+   1331200 BOOTX64.EFI
+ 110063616 modules/01-core.sb
+ 150441984 modules/02-nvidia.sb
+ 260898816 modules/03-rust.sb
+1159532664 total

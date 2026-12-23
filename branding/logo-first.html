@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TYRONNE OS</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0612; }
+  body { display: grid; place-items: center; overflow: hidden;
+         background: radial-gradient(ellipse at 50% 45%, #1b0f2b 0%, #0b0612 70%); }
+
+  .tyos-logo { width: min(94vw, 1500px); container-type: inline-size; }
+  .tyos-row { position: relative; display: flex; align-items: center;
+              justify-content: center; gap: 2.5cqw; padding: 4cqw 0; }
+
+  .tyos-camera { flex: none; width: 21cqw; overflow: visible;
+                 transform: rotate(4deg); transform-origin: 50% 80%;
+                 animation: tyos-look 8s ease-in-out infinite; }
+  .tyos-reel { transform-box: fill-box; transform-origin: center;
+               animation: tyos-spin 5s linear infinite; }
+  .tyos-reel-fast { animation-duration: 3.6s; }
+  .tyos-glint { opacity: 0; transform-box: fill-box; transform-origin: center;
+                animation: tyos-glint 8s linear infinite; }
+
+  .tyos-name { position: relative; white-space: nowrap; line-height: 1.15;
+               font-family: "Arial Black", "Archivo Black", "DejaVu Sans", Arial, sans-serif;
+               font-weight: 900; font-stretch: expanded; font-size: 7.6cqw;
+               letter-spacing: .03em; text-transform: uppercase;
+               color: transparent;
+               background: linear-gradient(100deg, #8a5716 0%, #f3cf78 24%, #b97a20 46%,
+                                           #f6d88a 66%, #c58527 82%, #8a5716 100%);
+               -webkit-background-clip: text; background-clip: text;
+               animation: tyos-focus 1.3s ease-out 1 both; }
+  .tyos-name::after { content: attr(data-text); position: absolute; inset: 0;
+               color: transparent; opacity: 0;
+               background: linear-gradient(100deg, transparent 47%, #fff6dc 50%, transparent 53%)
+                           100% 0 / 300% 100% no-repeat;
+               -webkit-background-clip: text; background-clip: text;
+               animation: tyos-band 8s linear infinite; }
+
+  .tyos-glow { position: absolute; left: 20cqw; top: 50%; width: 26cqw; height: 16cqw;
+               margin-top: -8cqw; opacity: 0; pointer-events: none;
+               background: radial-gradient(closest-side, rgba(255,205,120,.34), transparent);
+               animation: tyos-glow 8s linear infinite; }
+
+  @keyframes tyos-look  { 0% { transform: rotate(4deg); } 34%, 58% { transform: rotate(-9deg); }
+                          84%, 100% { transform: rotate(4deg); } }
+  @keyframes tyos-spin  { to { transform: rotate(360deg); } }
+  @keyframes tyos-glint { 0%, 37% { opacity: 0; transform: scale(.2); }
+                          40% { opacity: 1; transform: scale(1); }
+                          47%, 100% { opacity: 0; transform: scale(.3); } }
+  @keyframes tyos-band  { 0%, 39% { opacity: 0; background-position: 100% 0; }
+                          39.5% { opacity: 1; } 47.5% { opacity: 1; }
+                          48%, 100% { opacity: 0; background-position: 0 0; } }
+  @keyframes tyos-glow  { 0%, 39% { opacity: 0; transform: translateX(0); }
+                          42% { opacity: 1; } 45% { opacity: 1; }
+                          48%, 100% { opacity: 0; transform: translateX(54cqw); } }
+  @keyframes tyos-focus { from { opacity: 0; filter: blur(.35em); transform: scale(1.25); }
+                          to { opacity: 1; filter: blur(0); transform: scale(1); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tyos-camera, .tyos-reel, .tyos-glint, .tyos-name, .tyos-name::after, .tyos-glow { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="tyos-logo" role="img" aria-label="TYRONNE OS">
+  <div class="tyos-row" aria-hidden="true">
+    <svg class="tyos-camera" viewBox="0 0 240 200">
+      <defs>
+        <linearGradient id="tyos-gold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#f3cf78"/><stop offset=".5" stop-color="#b97a20"/>
+          <stop offset="1" stop-color="#8a5716"/>
+        </linearGradient>
+        <linearGradient id="tyos-body" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3a2a4c"/><stop offset="1" stop-color="#191022"/>
+        </linearGradient>
+        <radialGradient id="tyos-glass" cx=".4" cy=".35">
+          <stop offset="0" stop-color="#8f79b8"/><stop offset=".6" stop-color="#2c1b45"/>
+          <stop offset="1" stop-color="#0d0716"/>
+        </radialGradient>
+        <g id="tyos-spokes">
+          <circle r="35" fill="#21162e" stroke="url(#tyos-gold)" stroke-width="5"/>
+          <g fill="#0b0612" stroke="url(#tyos-gold)" stroke-width="2">
+            <circle cy="-19" r="8.5"/><circle cx="18" cy="-6" r="8.5"/><circle cx="11" cy="15.5" r="8.5"/>
+            <circle cx="-11" cy="15.5" r="8.5"/><circle cx="-18" cy="-6" r="8.5"/>
+          </g>
+          <circle r="5" fill="url(#tyos-gold)"/>
+        </g>
+      </defs>
+      <g transform="translate(58 46)"><g class="tyos-reel"><use href="#tyos-spokes"/></g></g>
+      <g transform="translate(132 46)"><g class="tyos-reel tyos-reel-fast"><use href="#tyos-spokes"/></g></g>
+      <rect x="22" y="84" width="146" height="88" rx="10" fill="url(#tyos-body)" stroke="url(#tyos-gold)" stroke-width="4"/>
+      <rect x="36" y="98" width="62" height="40" rx="5" fill="none" stroke="url(#tyos-gold)" stroke-width="2" opacity=".7"/>
+      <circle cx="42" cy="156" r="5" fill="url(#tyos-gold)"/><circle cx="60" cy="156" r="5" fill="url(#tyos-gold)"/>
+      <rect x="6" y="108" width="16" height="26" rx="4" fill="url(#tyos-gold)"/>
+      <rect x="168" y="106" width="22" height="44" fill="url(#tyos-body)" stroke="url(#tyos-gold)" stroke-width="3"/>
+      <path d="M190 104 L220 92 V164 L190 152 Z" fill="url(#tyos-body)" stroke="url(#tyos-gold)" stroke-width="3" stroke-linejoin="round"/>
+      <ellipse cx="220" cy="128" rx="9" ry="36" fill="url(#tyos-glass)" stroke="url(#tyos-gold)" stroke-width="3"/>
+      <path d="M78 172 h34 l8 18 h-50 Z" fill="url(#tyos-gold)"/>
+      <path class="tyos-glint" d="M221 90 L225 114 L245 118 L225 122 L221 146 L217 122 L197 118 L217 114 Z" fill="#fff6dc"/>
+    </svg>
+    <div class="tyos-name" data-text="TYRONNE OS">TYRONNE OS</div>
+    <div class="tyos-glow"></div>
+  </div>
+</div>
+</body>
+</html>

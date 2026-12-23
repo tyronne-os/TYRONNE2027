@@ -1,0 +1,29 @@
+[package]
+name = "kizzy-salon"
+version = "0.2.0"
+edition = "2021"
+default-run = "kizzy-dashboard"
+description = "Tyronne OS Kizzy Salon: offline refinement of local model weights"
+
+[[bin]]
+name = "kizzy-dashboard"
+path = "src/bin/dashboard.rs"
+
+[[bin]]
+name = "kizzy-cli"
+path = "src/main.rs"
+
+[features]
+default = ["x11", "online"]
+online = [] # HP only: makes lesson files from links. Never built for Tyronne OS
+x11 = ["eframe/x11"] # HP testing only; Tyronne OS builds with --no-default-features
+
+[dependencies]
+iced-x86 = { version = "1.21", default-features = false, features = ["std", "decoder", "intel", "instr_info"] }
+object = { version = "0.36", default-features = false, features = ["read", "std"] }
+rustc-demangle = "0.1"
+half = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow", "wayland"] }
+image = { version = "0.25", default-features = false, features = ["png"] }

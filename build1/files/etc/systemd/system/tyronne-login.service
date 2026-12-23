@@ -1,0 +1,15 @@
+[Unit]
+Description=Tyronne OS login
+After=systemd-user-sessions.service systemd-logind.service dbus.service tyronne-setup.service
+Wants=dbus.service systemd-logind.service
+[Service]
+ExecStart=/usr/bin/tylogin
+StandardInput=tty
+StandardOutput=tty
+StandardError=journal
+TTYPath=/dev/tty1
+TTYReset=yes
+Restart=always
+RestartSec=1
+[Install]
+WantedBy=multi-user.target

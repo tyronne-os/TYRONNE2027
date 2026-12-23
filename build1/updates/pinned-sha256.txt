@@ -1,0 +1,2 @@
+# Fingerprints read by hand from the Dell product page
+f62208dc4c3b162f0dc9caef8d43ae7f5d5f5fa6cae6e514b3161c78b0c6025f  Precision_5530_1.42.0.exe

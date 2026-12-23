@@ -1,0 +1,11 @@
+[Unit]
+Description=Tyronne OS hardware setup
+DefaultDependencies=no
+After=systemd-udevd.service systemd-tmpfiles-setup.service
+Before=tyronne-login.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/tysetup
+[Install]
+WantedBy=multi-user.target
