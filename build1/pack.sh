@@ -37,6 +37,8 @@ sed 's#$#*#; s#\*\*$#*#' skip-core.txt > stage/want-rust.txt
 tar -xf "$BASE" -C stage/rust --no-same-owner --no-same-permissions --anchored --wildcards --exclude='./usr/libexec/gcc/*/cc1' --exclude='./usr/libexec/gcc/*/lto1' --exclude='*lto-dump*' --exclude='*san.a' -T stage/want-rust.txt
 mkdir -p stage/rust/opt; cp -a "$T/toolchain" stage/rust/opt/rust; rm -rf stage/rust/opt/rust/share/{doc,man}; cp -al "$T/vendor" stage/rust/opt/crates
 ln -sf gcc stage/rust/usr/bin/cc
+# terminal kit: Clippy and rustfmt, search and monitor tools, Rust security checks with their advisory list
+cp "$T"/build2/termkit/rustx/bin/* stage/rust/opt/rust/bin/; cp "$T"/build2/termkit/out/bin/{rg,fd,bat,btm,cargo-audit,cargo-deny} stage/rust/usr/bin/; cp -a "$T/build2/termkit/dl/advisory-db" stage/rust/opt/advisory-db
 mkdir -p stage/rust/etc/cargo; printf '[source.crates-io]\nreplace-with = "tyronne"\n[source.tyronne]\ndirectory = "/opt/crates"\n[net]\noffline = true\n' > stage/rust/etc/cargo/config.toml
 # --- nothing on the block list may be in the image, as program, service, driver or package
 find stage/core stage/nvidia stage/rust \( -path '*bin/*' -o -name '*.service' -o -name '*.socket' -o -name '*.ko' \) -printf '%f\n' | sed -E 's/\.(service|socket|ko)$//; s/_/-/g' | sort -u > stage/names.txt

@@ -184,3 +184,9 @@ Models are separate and are not counted.
 - The update opens an installed computer with its own start key, so it asks for nothing. Verified in the virtual machine with a password the stick did not know.
 - Backdrop photos (build1/home/assets) and project copies are not on GitHub, so a fresh clone needs them added back before home/ builds.
 - Model stick KIZZY-MODEL holds the 9B model; not yet tried on the Dell.
+
+## Version TYRONNE2027-v3, 23 Dec 2026
+- sudo: -i, -s, su, su -, -v, -l, -k; `>` and `|` work; Ctrl+C reaches root commands; use is logged (journalctl -t sudo); Rust is on root's PATH.
+- Terminal kit: Clippy, rustfmt, rg, fd, bat, btm, cargo-audit, cargo-deny, RustSec advisory list in /opt/advisory-db (6c06395). pack.sh takes them from build2/termkit (tools: build2/termkit-build.sh; clippy/rustfmt 1.100.1 from static.rust-lang.org into termkit/rustx/bin; advisory-db into termkit/dl).
+- Rust 1.100.1, gcc and offline libraries were already in module 03-rust.
+- Verified in the virtual machine; the real Dell is still to be checked.

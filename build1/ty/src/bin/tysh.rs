@@ -132,7 +132,8 @@ fn main() {
         let here = std::env::current_dir().map(|p| p.display().to_string()).unwrap_or("?".into());
         let home = std::env::var("HOME").unwrap_or_default();
         let here = if !home.is_empty() && here.starts_with(&home) { here.replacen(&home, "~", 1) } else { here };
-        print!("{GOLD}{here}{PLAIN} > "); let _ = io::stdout().flush();
+        if unsafe { libc::getuid() } == 0 { print!("{GOLD}root {here}{PLAIN} # "); } else { print!("{GOLD}{here}{PLAIN} > "); }
+        let _ = io::stdout().flush();
         let mut s = String::new();
         if io::stdin().read_line(&mut s).unwrap_or(0) == 0 { println!(); return; }
         run(s.trim_end());

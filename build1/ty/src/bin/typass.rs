@@ -3,7 +3,7 @@
 use std::ffi::{c_char, CStr};
 use std::fs;
 use std::io::{self, BufRead, Read, Write};
-use std::os::fd::AsRawFd;
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::time::Duration;
@@ -27,20 +27,44 @@ fn change(old: &str, new: &str) -> Result<(), String> {
     save("/data/system/password", &h).map_err(|e| format!("The drive has the new password, but the login could not be updated: {e}. Restart the computer and use the new one."))?;
     let _ = fs::remove_file(pass::TEMP); unsafe { libc::sync(); } Ok(())
 }
-/// The owner's sudo: "password, terminal, folder, command", run as root on that same terminal.
-fn sudo(mut s: UnixStream, q: &str) -> io::Result<()> {
-    use std::os::unix::fs::MetadataExt; let w: Vec<&str> = q.split('\0').collect();
-    if w.len() < 4 || !person::check(w[0], &read(if cmdline_has("tyronne.disk") { "/data/system/password" } else { "/etc/tyronne/password" })) { std::thread::sleep(Duration::from_secs(3)); return s.write_all(b"1 sudo: that is not the password\n"); }
-    if !w[1].starts_with("/dev/pts/") || fs::metadata(w[1])?.uid() != 1000 { return s.write_all(b"1 sudo: it needs to be typed in a terminal\n"); }
-    let tty = fs::OpenOptions::new().read(true).write(true).open(w[1])?;
-    let r = std::process::Command::new(w[3]).args(&w[4..]).current_dir(w[2]).env("PATH", "/usr/sbin:/usr/bin:/sbin:/bin").env("HOME", "/root").stdin(tty.try_clone()?).stdout(tty.try_clone()?).stderr(tty).status();
-    match r { Ok(x) => s.write_all(format!("{} ", x.code().unwrap_or(1)).as_bytes()), Err(e) => s.write_all(format!("1 sudo: {e}\n").as_bytes()) }
+/// The owner's sudo: "password, folder, command", run as root on the caller's own input and output.
+static RUNNING: std::sync::Mutex<Vec<(i32, i32)>> = std::sync::Mutex::new(Vec::new());
+fn sudo(mut s: UnixStream, q: &str, mut fds: Vec<OwnedFd>, who: i32) -> io::Result<()> {
+    use std::os::unix::process::CommandExt; let w: Vec<&str> = q.split('\0').collect();
+    if w.len() < 3 || !person::check(w[0], &read(if cmdline_has("tyronne.disk") { "/data/system/password" } else { "/etc/tyronne/password" })) { std::thread::sleep(Duration::from_secs(3)); return s.write_all(b"1 sudo: that is not the password\n"); }
+    if fds.len() != 3 { return s.write_all(b"1 sudo: it needs to be typed in a terminal\n"); }
+    let (err, out, inp) = (fds.pop().unwrap(), fds.pop().unwrap(), fds.pop().unwrap());
+    // Kept in the journal: sudo journalctl -t sudo
+    if let Ok(line) = std::ffi::CString::new(format!("in {}: {}", w[1], w[2..].join(" "))) { unsafe { libc::openlog(c"sudo".as_ptr(), 0, libc::LOG_AUTHPRIV); libc::syslog(libc::LOG_NOTICE, c"%s".as_ptr(), line.as_ptr()); } }
+    // Its own process group, so that Ctrl+C can reach everything it starts
+    let r = std::process::Command::new(w[2]).args(&w[3..]).current_dir(w[1]).env("PATH", "/opt/rust/bin:/usr/sbin:/usr/bin:/sbin:/bin").env("HOME", "/root").env("USER", "root").stdin(inp).stdout(out).stderr(err).process_group(0).spawn();
+    let mut k = match r { Ok(k) => k, Err(e) => return s.write_all(format!("1 sudo: {}: {e}\n", w[2]).as_bytes()) };
+    let id = k.id() as i32; if let Ok(mut l) = RUNNING.lock() { l.push((who, id)); }
+    let code = k.wait().ok().and_then(|x| x.code()).unwrap_or(1); if let Ok(mut l) = RUNNING.lock() { l.retain(|x| x.1 != id); }
+    s.write_all(format!("{code} ").as_bytes())
+}
+/// The first byte of a request. A sudo request brings the caller's input and output with it.
+fn first_byte(s: &UnixStream) -> (u8, Vec<OwnedFd>) {
+    unsafe {
+        let mut byte = [0u8]; let mut iov = libc::iovec { iov_base: byte.as_mut_ptr() as _, iov_len: 1 }; let mut space = [0u64; 8];
+        let mut m: libc::msghdr = std::mem::zeroed(); m.msg_iov = &mut iov; m.msg_iovlen = 1; m.msg_control = space.as_mut_ptr() as _; m.msg_controllen = std::mem::size_of_val(&space) as _;
+        if libc::recvmsg(s.as_raw_fd(), &mut m, libc::MSG_CMSG_CLOEXEC) != 1 { return (0, vec![]); }
+        let (mut fds, mut c) = (vec![], libc::CMSG_FIRSTHDR(&m));
+        while !c.is_null() {
+            if (*c).cmsg_level == libc::SOL_SOCKET && (*c).cmsg_type == libc::SCM_RIGHTS { let n = ((*c).cmsg_len as usize - libc::CMSG_LEN(0) as usize) / 4; let d = libc::CMSG_DATA(c) as *const libc::c_int; for i in 0..n { fds.push(OwnedFd::from_raw_fd(std::ptr::read_unaligned(d.add(i)))); } }
+            c = libc::CMSG_NXTHDR(&m, c);
+        }
+        (byte[0], fds)
+    }
 }
 fn serve(mut s: UnixStream) -> io::Result<()> {
     let mut c: libc::ucred = unsafe { std::mem::zeroed() }; let mut l = std::mem::size_of::<libc::ucred>() as u32;
     if unsafe { libc::getsockopt(s.as_raw_fd(), libc::SOL_SOCKET, libc::SO_PEERCRED, &mut c as *mut _ as _, &mut l) } != 0 || c.uid != 1000 { return Ok(()); }
-    s.set_read_timeout(Some(Duration::from_secs(5)))?; let mut t = String::new(); (&mut s).take(8192).read_to_string(&mut t)?;
-    if let Some(q) = t.strip_prefix("\u{1}sudo\0") { return sudo(s, q); }
+    s.set_read_timeout(Some(Duration::from_secs(5)))?; let (b, fds) = first_byte(&s);
+    let mut t = String::new(); (&mut s).take(65536).read_to_string(&mut t)?;
+    if b == 2 { return sudo(s, &t, fds, c.pid); }
+    let t = format!("{}{t}", b as char);
+    if let Some(who) = t.strip_prefix("\u{1}int\0").and_then(|p| p.parse::<i32>().ok()) { if let Ok(l) = RUNNING.lock() { for x in l.iter().filter(|x| x.0 == who) { unsafe { libc::kill(-x.1, libc::SIGINT); } } } return Ok(()); }
     let mut w = t.lines(); let (old, new) = (w.next().unwrap_or(""), w.next().unwrap_or(""));
     match change(old, new) { Ok(()) => s.write_all(b"OK"), Err(e) => { std::thread::sleep(Duration::from_secs(3)); s.write_all(e.as_bytes()) } }
 }

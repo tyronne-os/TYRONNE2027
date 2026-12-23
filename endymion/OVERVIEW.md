@@ -25,7 +25,7 @@ Not tested: the real model, llama-server on the Dell, speed (processor only, so 
 Not built: KIZZY CODE, computer use, web page preview, helper agents, code error checking.
 
 ## Adding features
-The Dell has no Rust compiler on it, so changes are made and built on the HP, then carried over as an update stick.
+The Dell has Rust, Cargo and a C compiler with offline libraries, so projects build there. ENDYMION itself is part of the system, so a change to it is packed on the HP and carried over on an update stick.
 
 | File | What is in it |
 |---|---|
