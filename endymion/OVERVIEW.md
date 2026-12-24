@@ -11,6 +11,7 @@ A desktop app written in Rust that works on one project folder at a time with a 
 ## Features once the model is copied over
 - Chat about the selected project
 - List, read and search files; write and edit them (Build mode)
+- Replies appear as they are written; Esc stops one, so you can type something else
 - Run one program at a time (no shell, so no pipes; 10 minute limit)
 - Plan mode looks only. Build mode asks Allow before writing, editing, running or shipping
 - Undo for its own file writes and edits, while the app stays open

@@ -164,7 +164,7 @@ Models are separate and are not counted.
 ## Circle-back list
 1. Prove it on the real Dell: graphics, sound, speed, F12 names, the four firmware checks a virtual machine can't answer. Bring back tyronne-log from the stick if anything fails.
 2. The first try's blue screen is still unexplained. The stick now saves the kernel's messages, so check them if it comes back.
-3. Add a "Change password" button. For now a new password can only be set by opening the drive with the recovery key.
+3. Done in v2 and v4: the password can be changed in Settings or with /change-password.
 4. BIOS 1.42.0 is on the stick in dell-bios, not installed. After updating it by hand, the next start asks for TRUST once.
 5. Copy the 15 GB of core models: plug in KIZZY-VAULT and run copy-core.sh in build2 (erase nothing). Then voices (23.0 GB) and LTX (25.6 GB).
 6. Decide on Secure Boot signed with the user's own keys (offered, not answered).
@@ -190,3 +190,14 @@ Models are separate and are not counted.
 - Terminal kit: Clippy, rustfmt, rg, fd, bat, btm, cargo-audit, cargo-deny, RustSec advisory list in /opt/advisory-db (6c06395). pack.sh takes them from build2/termkit (tools: build2/termkit-build.sh; clippy/rustfmt 1.100.1 from static.rust-lang.org into termkit/rustx/bin; advisory-db into termkit/dl).
 - Rust 1.100.1, gcc and offline libraries were already in module 03-rust.
 - Verified in the virtual machine; the real Dell is still to be checked.
+
+## Version TYRONNE2027-v4, 24 Dec 2026
+- Home screen: Kizzy Salon, Endymion, Terminal, Settings (keys 1 to 4). Privacy, Password and Backdrop moved into Settings (build1/home/src/settings.rs), with Date and time, Screen, This computer and Keyboard.
+- Clock, time zone and brightness are set through typass (a fixed list of zones, uid 1000 only). New Orleans time is the default; the choice is kept in /data/system/timezone.
+- Terminal: Up/Down history (~/.tysh_history), line editing, Tab completion, /keys.
+- ENDYMION: replies stream in, and Esc stops a reply or a running command.
+- Desktop shortcuts on the Super key, and touchpad settings (bottom-right corner is right-click).
+- Kernel: PINCTRL and PINCTRL_CANNONLAKE added, probably what the Dell's touchpad was missing. The NVIDIA modules were rebuilt to match.
+- pack.sh compresses one module at a time: all three together ran the 7 GB HP out of memory and closed the desktop app.
+- Written to the TYRONNE OS stick on 23 Dec 2026 and read back as a match. Code tests pass, but this version has NOT been started in the virtual machine or confirmed on the real Dell.
+- If it doesn't start: F12, TYRONNE-OS, tap Esc, then "Previous version of Tyronne OS".

@@ -2,6 +2,7 @@
 use eframe::egui::{self, pos2, vec2, Align2, Color32, CornerRadius, FontId, Painter, Pos2, Rect, RichText, Sense, Shape, Stroke, StrokeKind};
 use std::process::{Child, Command};
 mod idle;
+mod settings;
 
 const GOLD: Color32 = Color32::from_rgb(243, 207, 120);
 const TEXT: Color32 = Color32::from_rgb(238, 232, 246);
@@ -51,10 +52,10 @@ impl Logo {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Icon { Salon, Terminal, Shield, Key, Picture, Build, Exit, Restart, Power }
+enum Icon { Salon, Terminal, Gear, Build, Exit, Restart, Power }
 
 #[derive(Default)]
-struct Home { kids: Vec<Child>, note: String, sure: Option<&'static str>, checks: String, privacy: bool, name: String, form: bool, old: String, new: String, again: String, said: String, show: bool, wait: Option<std::sync::mpsc::Receiver<Result<(), String>>>, pick: usize, back: Option<egui::TextureHandle>, logo: Option<Logo> }
+struct Home { kids: Vec<Child>, note: String, sure: Option<&'static str>, checks: String, name: String, settings: bool, tab: usize, clock_set: settings::ClockSet, saver: u32, old: String, new: String, again: String, said: String, show: bool, wait: Option<std::sync::mpsc::Receiver<Result<(), String>>>, pick: usize, back: Option<egui::TextureHandle>, logo: Option<Logo> }
 
 fn backdrop(ctx: &egui::Context, n: usize) -> Option<egui::TextureHandle> {
     let b = BACKDROPS[n % BACKDROPS.len()]; let w = u32::from_le_bytes(b[0..4].try_into().ok()?) as usize; let h = u32::from_le_bytes(b[4..8].try_into().ok()?) as usize;
@@ -63,7 +64,7 @@ fn backdrop(ctx: &egui::Context, n: usize) -> Option<egui::TextureHandle> {
 }
 fn clock() -> (String, String) {
     unsafe {
-        let t = libc::time(std::ptr::null_mut()); let mut m: libc::tm = std::mem::zeroed(); libc::localtime_r(&t, &mut m);
+        extern "C" { fn tzset(); } tzset(); let t = libc::time(std::ptr::null_mut()); let mut m: libc::tm = std::mem::zeroed(); libc::localtime_r(&t, &mut m);
         let day = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][m.tm_wday.rem_euclid(7) as usize];
         let month = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m.tm_mon.rem_euclid(12) as usize];
         (format!("{}:{:02} {}", (m.tm_hour + 11) % 12 + 1, m.tm_min, if m.tm_hour < 12 { "AM" } else { "PM" }), format!("{day}, {month} {}", m.tm_mday))
@@ -81,10 +82,8 @@ fn draw(p: &Painter, r: Rect, icon: Icon) {
     match icon {
         Icon::Salon => { p.circle_stroke(at(0.34, 0.31), 13.0 * k, line); p.circle_stroke(at(0.60, 0.33), 10.0 * k, line); boxed(at(0.18, 0.49), at(0.66, 0.78), 6.0); p.add(Shape::convex_polygon(vec![at(0.68, 0.63), at(0.86, 0.50), at(0.86, 0.77)], white, Stroke::NONE)); }
         Icon::Terminal => { boxed(at(0.15, 0.22), at(0.85, 0.78), 9.0); path(vec![at(0.27, 0.38), at(0.41, 0.50), at(0.27, 0.62)]); path(vec![at(0.49, 0.64), at(0.70, 0.64)]); }
-        Icon::Shield => { p.add(Shape::closed_line(vec![at(0.50, 0.14), at(0.80, 0.26), at(0.77, 0.57), at(0.50, 0.85), at(0.23, 0.57), at(0.20, 0.26)], line)); path(vec![at(0.36, 0.48), at(0.47, 0.60), at(0.66, 0.37)]); }
-        Icon::Key => { p.circle_stroke(at(0.34, 0.50), 15.0 * k, line); path(vec![at(0.49, 0.50), at(0.85, 0.50)]); path(vec![at(0.72, 0.50), at(0.72, 0.66)]); path(vec![at(0.83, 0.50), at(0.83, 0.62)]); }
         Icon::Build => { path(vec![at(0.30, 0.30), at(0.14, 0.50), at(0.30, 0.70)]); path(vec![at(0.70, 0.30), at(0.86, 0.50), at(0.70, 0.70)]); path(vec![at(0.57, 0.22), at(0.43, 0.78)]); }
-        Icon::Picture => { boxed(at(0.15, 0.20), at(0.85, 0.80), 8.0); p.circle_filled(at(0.35, 0.37), 7.0 * k, white); path(vec![at(0.19, 0.73), at(0.42, 0.53), at(0.55, 0.64), at(0.68, 0.48), at(0.82, 0.66)]); }
+        Icon::Gear => { p.circle_stroke(r.center(), 21.0 * k, line); p.circle_filled(r.center(), 7.0 * k, white); for i in 0..8 { let t = (i as f32 * 45.0).to_radians(); let d = vec2(t.cos(), t.sin()); p.line_segment([r.center() + d * 24.0 * k, r.center() + d * 36.0 * k], Stroke::new(9.0 * k, white)); } }
         Icon::Exit => { path(vec![at(0.56, 0.18), at(0.20, 0.18), at(0.20, 0.82), at(0.56, 0.82)]); path(vec![at(0.42, 0.50), at(0.84, 0.50)]); path(vec![at(0.69, 0.35), at(0.84, 0.50), at(0.69, 0.65)]); }
         Icon::Restart => { arc(r.center(), 30.0 * k, -60.0, 230.0); path(vec![at(0.62, 0.08), at(0.66, 0.25), at(0.49, 0.29)]); }
         Icon::Power => { arc(r.center(), 30.0 * k, -55.0, 235.0); path(vec![at(0.50, 0.12), at(0.50, 0.46)]); }
@@ -160,7 +159,7 @@ impl eframe::App for Home {
         ctx.request_repaint_after(std::time::Duration::from_secs(2));
         if self.back.is_none() { self.back = backdrop(ctx, self.pick); }
         if let Some(r) = self.wait.as_ref().and_then(|w| w.try_recv().ok()) { self.wait = None; match r {
-            Ok(()) => { self.form = false; self.said.clear(); self.note = "Password changed".into(); self.old.clear(); self.new.clear(); self.again.clear(); }
+            Ok(()) => { self.settings = false; self.said.clear(); self.note = "Password changed".into(); self.old.clear(); self.new.clear(); self.again.clear(); }
             Err(e) => self.said = e } }
         // The backdrop fills the screen, cut to fit rather than stretched
         let screen = ctx.screen_rect();
@@ -171,7 +170,7 @@ impl eframe::App for Home {
         let edge = |x: f32, y: f32| vec2(x, y);
         let wide = (screen.width() * 0.34).clamp(360.0, 640.0); let tall = wide * 0.29;
         if let Some(l) = &mut self.logo { l.frame(ctx); }
-        egui::Area::new("title".into()).anchor(Align2::CENTER_TOP, edge(0.0, 8.0)).show(ctx, |ui| { ui.vertical_centered(|ui| {
+        if !self.settings { egui::Area::new("title".into()).anchor(Align2::CENTER_TOP, edge(0.0, 8.0)).show(ctx, |ui| { ui.vertical_centered(|ui| {
             match self.logo.as_ref().and_then(|l| l.tex.as_ref()) {
                 Some(t) => { let (r, _) = ui.allocate_exact_size(vec2(wide, tall), Sense::hover());
                     ui.painter().rect_filled(r.shrink2(vec2(20.0, 12.0)), CornerRadius::same(40), Color32::from_black_alpha(150));
@@ -179,7 +178,7 @@ impl eframe::App for Home {
                 None => { ui.label(RichText::new("TYRONNE OS").size(40.0).color(GOLD).strong()); }
             }
             ui.label(RichText::new(&self.name).size(16.0).color(TEXT).strong());
-        }); });
+        }); }); }
         let (time, date) = clock(); let n = networks();
         egui::Area::new("clock".into()).anchor(Align2::LEFT_TOP, edge(20.0, 18.0)).show(ctx, |ui| { glass().show(ui, |ui| { ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
             ui.label(RichText::new(time).size(30.0).color(TEXT));
@@ -187,18 +186,15 @@ impl eframe::App for Home {
             if n.is_empty() { ui.label(RichText::new("Offline").size(13.0).color(GREEN)); }
             else { ui.label(RichText::new(format!("WARNING: network device found: {}", n.join(", "))).color(RED).strong()); }
         }); }); });
-        egui::Area::new("cards".into()).anchor(Align2::CENTER_TOP, edge(0.0, tall + 46.0)).show(ctx, |ui| { ui.horizontal_top(|ui| {
-            if self.form { self.password_card(ui); }
-            else if self.privacy { glass().show(ui, |ui| { egui::ScrollArea::vertical().max_height((screen.height() - 520.0).max(180.0)).show(ui, |ui| for l in self.checks.lines() {
-                let c = if l.starts_with("FAIL") { RED } else if l.starts_with("PASS") { GREEN } else { GOLD }; ui.label(RichText::new(l).color(c).size(14.0)); }); }); }
-        }); });
+        if self.settings && ctx.input(|i| i.key_pressed(egui::Key::Escape)) { self.settings = false; }
+        if self.settings { egui::Area::new("cards".into()).anchor(Align2::CENTER_TOP, edge(0.0, 130.0)).show(ctx, |ui| self.settings_card(ui)); }
+        // Number keys open the apps, so no pointer is needed
+        let num = if self.settings { None } else { ctx.input(|i| [egui::Key::Num1, egui::Key::Num2, egui::Key::Num3, egui::Key::Num4].iter().position(|k| i.key_pressed(*k))) };
         egui::Area::new("shelf".into()).anchor(Align2::CENTER_BOTTOM, edge(0.0, -96.0)).show(ctx, |ui| { glass().show(ui, |ui| { ui.horizontal(|ui| {
-            if app(ui, Icon::Salon, "Kizzy Salon", "Refine and learn", Color32::from_rgb(142, 58, 190)) { self.open("Kizzy Salon", "/opt/kizzy/kizzy-dashboard", &[]); }
-            if app(ui, Icon::Build, "Endymion", "ENDYMION ENGINEER builds things", Color32::from_rgb(20, 120, 140)) { self.open("Endymion", "/usr/bin/endymion", &[]); }
-            if app(ui, Icon::Terminal, "Terminal", "Type commands, /help shows the menu", Color32::from_rgb(38, 42, 58)) { self.open("Terminal", "/usr/bin/foot", &[]); }
-            if app(ui, Icon::Shield, "Privacy", "See the security checks", Color32::from_rgb(22, 132, 84)) { self.privacy = !self.privacy || self.form; self.form = false; self.checks = std::fs::read_to_string("/run/tyronne-report/checks").unwrap_or("The checks have not finished yet.".into()); }
-            if app(ui, Icon::Key, "Password", "Change your password", Color32::from_rgb(178, 122, 30)) { self.form = !self.form; self.privacy = false; self.said.clear(); }
-            if app(ui, Icon::Picture, "Backdrop", "Switch the picture behind", Color32::from_rgb(40, 104, 190)) { self.pick = (self.pick + 1) % BACKDROPS.len(); self.back = None; let _ = std::fs::write(PICK, self.pick.to_string()); }
+            if app(ui, Icon::Salon, "Kizzy Salon", "Refine and learn", Color32::from_rgb(142, 58, 190)) || num == Some(0) { self.open("Kizzy Salon", "/opt/kizzy/kizzy-dashboard", &[]); }
+            if app(ui, Icon::Build, "Endymion", "ENDYMION ENGINEER builds things", Color32::from_rgb(20, 120, 140)) || num == Some(1) { self.open("Endymion", "/usr/bin/endymion", &[]); }
+            if app(ui, Icon::Terminal, "Terminal", "Type commands, /help shows the menu", Color32::from_rgb(38, 42, 58)) || num == Some(2) { self.open("Terminal", "/usr/bin/foot", &[]); }
+            if app(ui, Icon::Gear, "Settings", "Date and time, screen, password, privacy", Color32::from_rgb(178, 122, 30)) || num == Some(3) { self.settings = !self.settings; self.said.clear(); self.clock_set = Default::default(); }
             for (name, color, run) in shipped() { if tile(ui, &name, color) { self.open(&name, &run, &[]); } }
         }); }); });
         egui::Area::new("dock".into()).anchor(Align2::CENTER_BOTTOM, edge(0.0, -14.0)).show(ctx, |ui| { glass().inner_margin(8.0).show(ui, |ui| { ui.horizontal(|ui| {
@@ -247,6 +243,6 @@ fn main() -> eframe::Result {
         cc.egui_ctx.set_theme(egui::Theme::Dark); cc.egui_ctx.set_visuals(v);
         let name = std::fs::read_to_string("/etc/passwd").unwrap_or_default().lines().find(|l| l.starts_with("tyronne:")).and_then(|l| l.split(':').nth(4)).unwrap_or("").to_string();
         let pick = std::fs::read_to_string(PICK).ok().and_then(|s| s.trim().parse().ok()).unwrap_or(0);
-        Ok(Box::new(Home { show: true, logo: Logo::new(), form: std::path::Path::new(TEMP).exists(), name, pick, ..Default::default() }))
+        Ok(Box::new(Home { show: true, logo: Logo::new(), settings: std::path::Path::new(TEMP).exists(), tab: if std::path::Path::new(TEMP).exists() { 2 } else { 0 }, saver: after, name, pick, ..Default::default() }))
     }))
 }

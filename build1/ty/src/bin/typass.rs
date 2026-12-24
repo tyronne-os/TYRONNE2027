@@ -43,6 +43,35 @@ fn sudo(mut s: UnixStream, q: &str, mut fds: Vec<OwnedFd>, who: i32) -> io::Resu
     let code = k.wait().ok().and_then(|x| x.code()).unwrap_or(1); if let Ok(mut l) = RUNNING.lock() { l.retain(|x| x.1 != id); }
     s.write_all(format!("{code} ").as_bytes())
 }
+/// Settings the owner may change from the desktop: the clock, the time zone and the screen brightness.
+const ZONES: [&str; 6] = ["America/Chicago", "America/New_York", "America/Denver", "America/Los_Angeles", "Europe/London", "Etc/UTC"];
+fn set(what: &str, v: &str) -> Result<(), String> {
+    let e = |x: io::Error| x.to_string();
+    match what {
+        "time" => {
+            let secs: i64 = v.parse().map_err(|_| "That is not a time.")?; if !(1_700_000_000..4_000_000_000).contains(&secs) { return Err("That date is out of range.".into()); }
+            let t = libc::timespec { tv_sec: secs, tv_nsec: 0 }; if unsafe { libc::clock_settime(libc::CLOCK_REALTIME, &t) } != 0 { return Err(format!("The clock was not changed: {}", io::Error::last_os_error())); }
+            // And the laptop's own clock, so it is still right after a restart. It keeps universal time.
+            let mut m: libc::tm = unsafe { std::mem::zeroed() }; unsafe { libc::gmtime_r(&t.tv_sec, &mut m) };
+            let rtc: [libc::c_int; 9] = [m.tm_sec, m.tm_min, m.tm_hour, m.tm_mday, m.tm_mon, m.tm_year, m.tm_wday, m.tm_yday, 0];
+            let f = fs::OpenOptions::new().read(true).open("/dev/rtc0").map_err(|x| format!("Set for now, but the laptop's clock could not be opened: {x}"))?;
+            if unsafe { libc::ioctl(f.as_raw_fd(), 0x4024_700a, rtc.as_ptr()) } != 0 { return Err(format!("Set for now, but the laptop's clock did not take it: {}", io::Error::last_os_error())); }
+            Ok(())
+        }
+        "zone" => {
+            if !ZONES.contains(&v) { return Err("That time zone is not offered.".into()); }
+            let _ = fs::remove_file("/etc/localtime.new"); std::os::unix::fs::symlink(format!("/usr/share/zoneinfo/{v}"), "/etc/localtime.new").map_err(e)?; fs::rename("/etc/localtime.new", "/etc/localtime").map_err(e)?;
+            if vault::mounted("/data") { fs::write("/data/system/timezone", v).map_err(e)?; }
+            Ok(())
+        }
+        "light" => {
+            let p: u64 = v.parse().map_err(|_| "That is not a brightness.")?; let d = fs::read_dir("/sys/class/backlight").map_err(e)?.flatten().next().ok_or("This screen's brightness cannot be set.")?.path();
+            let max: u64 = read(&d.join("max_brightness").display().to_string()).trim().parse().map_err(|_| "This screen's brightness cannot be set.")?;
+            fs::write(d.join("brightness"), (max * p.clamp(5, 100) / 100).max(1).to_string()).map_err(e)
+        }
+        _ => Err("There is no such setting.".into()),
+    }
+}
 /// The first byte of a request. A sudo request brings the caller's input and output with it.
 fn first_byte(s: &UnixStream) -> (u8, Vec<OwnedFd>) {
     unsafe {
@@ -65,6 +94,7 @@ fn serve(mut s: UnixStream) -> io::Result<()> {
     if b == 2 { return sudo(s, &t, fds, c.pid); }
     let t = format!("{}{t}", b as char);
     if let Some(who) = t.strip_prefix("\u{1}int\0").and_then(|p| p.parse::<i32>().ok()) { if let Ok(l) = RUNNING.lock() { for x in l.iter().filter(|x| x.0 == who) { unsafe { libc::kill(-x.1, libc::SIGINT); } } } return Ok(()); }
+    if let Some((what, v)) = t.strip_prefix("\u{1}set\0").and_then(|r| r.split_once('\0')) { return match set(what, v) { Ok(()) => s.write_all(b"OK"), Err(e) => s.write_all(e.as_bytes()) }; }
     let mut w = t.lines(); let (old, new) = (w.next().unwrap_or(""), w.next().unwrap_or(""));
     match change(old, new) { Ok(()) => s.write_all(b"OK"), Err(e) => { std::thread::sleep(Duration::from_secs(3)); s.write_all(e.as_bytes()) } }
 }

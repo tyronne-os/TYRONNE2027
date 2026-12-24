@@ -5,7 +5,16 @@
   <keyboard><default/>
     <keybind key="A-Tab"><action name="NextWindow"/></keybind>
     <keybind key="W-Return"><action name="Execute" command="/usr/bin/foot"/></keybind>
+    <keybind key="W-e"><action name="Execute" command="/usr/bin/endymion"/></keybind>
+    <keybind key="W-k"><action name="Execute" command="/opt/kizzy/kizzy-dashboard"/></keybind>
+    <keybind key="W-q"><action name="Close"/></keybind>
+    <keybind key="W-h"><action name="Iconify"/></keybind>
+    <keybind key="W-Up"><action name="ToggleMaximize"/></keybind>
+    <keybind key="W-Left"><action name="SnapToEdge" direction="left"/></keybind>
+    <keybind key="W-Right"><action name="SnapToEdge" direction="right"/></keybind>
+    <keybind key="W-m"><action name="ShowMenu" menu="root-menu"/></keybind>
   </keyboard>
   <mouse><default/></mouse>
+  <libinput><device category="touchpad"><tap>yes</tap><tapButtonMap>lrm</tapButtonMap><clickMethod>buttonAreas</clickMethod></device></libinput>
   <windowRules><windowRule identifier="tyhome"><action name="Maximize"/><action name="ToggleAlwaysOnBottom"/></windowRule></windowRules>
 </labwc_config>

@@ -81,6 +81,8 @@ fn unlock() -> bool {
     bad.extend(vault::compare_facts(&rec, &vault::facts()));
     let _ = fs::create_dir_all("/run/tyronne-report"); let _ = fs::write("/run/tyronne-report/tamper", if bad.is_empty() { "OK\n".into() } else { bad.join("\n") });
     for (a, b, x) in [("/data/home", "/home/tyronne", false), ("/data/models", "/data/models", true)] { if let Err(e) = vault::bind(a, b, x) { put(&format!("   {b} did not open: {e}\n")); } }
+    let zone = read("/data/system/timezone"); let zone = zone.trim();
+    if !zone.is_empty() && !zone.contains("..") && std::path::Path::new("/usr/share/zoneinfo").join(zone).is_file() { let _ = fs::remove_file("/etc/localtime"); let _ = std::os::unix::fs::symlink(format!("/usr/share/zoneinfo/{zone}"), "/etc/localtime"); }
     if std::path::Path::new("/data/system/swap").exists() { let _ = vault::run("/usr/sbin/swapon", &["-p", "10", "/data/system/swap"], None); }
     #[cfg(feature = "fault")] if cmdline_has("tyronne.plant") { plant(); }
     let _ = Command::new("/usr/bin/systemctl").args(["--no-block", "restart", "tyronne-check.service"]).status();

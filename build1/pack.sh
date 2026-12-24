@@ -15,6 +15,7 @@ tar -xf "$BASE" -C stage/core --no-same-owner --no-same-permissions --anchored -
 chmod -R u+rwX stage/core
 rm -f stage/core/etc/{passwd,shadow,group,gshadow,os-release,hostname,hosts}
 cp -a files/. stage/core/
+ln -sfn /usr/share/zoneinfo/America/Chicago stage/core/etc/localtime   # New Orleans time until changed in Settings
 cp ty/target/release/{tylogin,tysession,tysh,tycheck,tysetup,tyinstall,tylogo,typass,sudo} home/target/release/tyhome "$T"/endymion/target/release/endymion "$T"/build2/llama.cpp/out/bin/llama-server stage/core/usr/bin/
 for d in "$T"/build2/projects/*/; do n=$(basename "$d"); mkdir -p "stage/core/opt/projects/$n"; tar -C "$d" --exclude=.git -cf - . | tar -C "stage/core/opt/projects/$n" -xf -; done
 cp -a "$T"/display/out/usr/bin/labwc stage/core/usr/bin/
@@ -47,8 +48,10 @@ bad=$(comm -12 stage/names.txt stage/blocked.txt; tar -xOf "$BASE" ./var/lib/dpk
 echo "block list: $(wc -l < stage/blocked.txt) names checked against $(wc -l < stage/names.txt) programs, services and drivers; none found"
 # --- compress
 sq(){ mksquashfs stage/$1 out/modules/$2 -comp "$3" "${@:4}" -b 1M -all-root -noappend -no-progress -quiet -mkfs-time 0 >/dev/null; }
-sq core 01-core.sb xz -processors 4 & a=$!; sq nvidia 02-nvidia.sb xz -processors 2 & b=$!; sq rust 03-rust.sb zstd -Xcompression-level 15 -processors 2 & c=$!
-wait $a; wait $b; wait $c
+# One at a time and with a memory limit: all three at once ran the 7 GB HP out of memory and closed the desktop app
+sq core 01-core.sb xz -processors 2 -mem 700M
+sq nvidia 02-nvidia.sb xz -processors 2 -mem 700M
+sq rust 03-rust.sb zstd -Xcompression-level 15 -processors 2 -mem 700M
 (cd out/modules && sha256sum *.sb) > stage/init/manifest
 # --- boot menu
 # Two start programs, because one cannot tell which drive it came from: the stick's only accepts the
